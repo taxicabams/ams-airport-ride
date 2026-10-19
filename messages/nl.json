@@ -19,7 +19,7 @@
     "label1": "Vaste prijs",
     "label2": "Vluchtnummer? Wij houden rekening met vertraging",
     "label3": "24/7",
-    "title": "Taxi naar Schiphol.",
+    "title": "Taxi van en naar Schiphol.",
     "titleHighlight": "Op tijd. Vaste prijs.",
     "heroPrice": "Vaste prijs vanaf €{price}",
     "subtitle": "Je prijs staat vast vóórdat je boekt — ook 's nachts, in het weekend of bij file. Vul je vluchtnummer in en wij houden rekening met eventuele vertraging. Boeken kost je 30 seconden.",
@@ -198,7 +198,7 @@
   },
   "Routes": {
     "eyebrow": "Populaire Schiphol routes",
-    "title": "Zo veel kost je rit naar Schiphol.",
+    "title": "Zo veel kost je rit van en naar Schiphol.",
     "subtitle": "Dezelfde vaste prijs geldt zowel van als naar Schiphol.",
     "colDeparture": "Vertrek",
     "colDuration": "Reistijd",

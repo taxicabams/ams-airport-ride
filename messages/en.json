@@ -19,7 +19,7 @@
     "label1": "Fixed price",
     "label2": "Flight number? We account for delays",
     "label3": "24/7",
-    "title": "Taxi to Schiphol.",
+    "title": "Taxi to and from Schiphol.",
     "titleHighlight": "On time. Fixed price.",
     "heroPrice": "Fixed price from €{price}",
     "subtitle": "Your price is fixed before you book — even at night, on weekends, or in traffic. Add your flight number and we'll take any delay into account. Booking takes 30 seconds.",
@@ -198,7 +198,7 @@
   },
   "Routes": {
     "eyebrow": "Popular Schiphol routes",
-    "title": "What your ride to Schiphol costs.",
+    "title": "What your ride to and from Schiphol costs.",
     "subtitle": "The same fixed price applies to and from Schiphol.",
     "colDeparture": "Departure",
     "colDuration": "Travel time",
