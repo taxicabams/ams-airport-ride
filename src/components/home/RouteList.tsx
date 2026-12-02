@@ -4,7 +4,7 @@ import { ROUTE_PAGES, routePageCopy } from "@/lib/routes-data";
 import { findSchipholPrice, CANONICAL_ROUTE_FACTS } from "@/lib/pricing/staticRoutes";
 import { estimateDistanceDuration } from "@/lib/pricing/fallback";
 import { LOCATIONS } from "@/lib/locations";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
 
 const SCHIPHOL_LOCATION = LOCATIONS.find((l) => l.id === "schiphol")!;
 
@@ -32,6 +32,11 @@ const SCHIPHOL_LOCATION = LOCATIONS.find((l) => l.id === "schiphol")!;
  * source of CHEAPEST_SCHIPHOL_PRICE (used by the hero badge) — it just
  * wasn't previously surfaced in this summary table.
  */
+// The full list runs to 20+ rows — a long wall of prices between the
+// booking widget and everything else on the homepage. The closest,
+// most-searched destinations stay visible; the rest fold away.
+const VISIBLE_ROWS = 10;
+
 const EXTRA_LOCATION_IDS = ["sloten", "west", "zuid", "oost", "centrum", "noord", "heemstede"] as const;
 
 const EXTRA_LABELS: Record<(typeof EXTRA_LOCATION_IDS)[number], { nl: string; en: string }> = {
@@ -69,11 +74,18 @@ export async function RouteList() {
     (r) => r.direction === "from-schiphol" && r.cityId !== "amsterdam" && !r.isEstimate
   ).map((route) => {
     const { city } = routePageCopy(route, locale);
-    return { key: route.slug, city, durationMin: route.durationMin, price: route.basePrice, href: `/${route.slug}` };
+    return { key: route.slug, cityId: route.cityId, city, durationMin: route.durationMin, price: route.basePrice, href: `/${route.slug}` };
   });
 
   const districtRows = EXTRA_LOCATION_IDS.filter((id) => id !== "heemstede").map((id) => extraRow(id, locale));
-  const heemstedeRow = extraRow("heemstede", locale);
+  // Heemstede has since gained its own route page, which made it show up
+  // twice in this table (once here, once among pageRows). Prefer the page
+  // row (it links somewhere real) and only fall back to the booking-widget
+  // row while no page exists.
+  const hasHeemstedePage = pageRows.some((r) => r.cityId === "heemstede");
+  const heemstedeRows = hasHeemstedePage
+    ? pageRows.filter((r) => r.cityId === "heemstede")
+    : [extraRow("heemstede", locale)];
 
   // Amsterdam's 5 districts first, then the immediate Amsterdam-area
   // towns (Amstelveen/Haarlem/Heemstede/Hoofddorp/Zaandam — the client's
@@ -88,8 +100,8 @@ export async function RouteList() {
   const rows = [
     ...districtRows,
     ...pageRows.filter((r) => NEARBY_KEYS.includes(r.key)),
-    heemstedeRow,
-    ...pageRows.filter((r) => !NEARBY_KEYS.includes(r.key)),
+    ...heemstedeRows,
+    ...pageRows.filter((r) => !NEARBY_KEYS.includes(r.key) && r.cityId !== "heemstede"),
   ];
 
   return (
@@ -113,24 +125,45 @@ export async function RouteList() {
           <span className="text-right">{t("colPrice")}</span>
         </div>
         <div className="divide-y divide-white/10">
-          {rows.map((row) => (
-            <Link
-              key={row.key}
-              href={row.href}
-              className="group grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-4 transition duration-150 hover:bg-white/5 sm:px-7"
-            >
-              <span className="font-semibold text-white">{row.city}</span>
-              <span className="text-right font-mono text-sm text-ink-foreground-muted">
-                {row.durationMin} min
-              </span>
-              <span className="flex items-center justify-end gap-2 text-right font-mono text-sm font-semibold text-brand">
-                {t("fixedPrice", { price: `€${row.price}` })}
-                <ArrowRightIcon className="h-3.5 w-3.5 opacity-0 transition duration-150 group-hover:opacity-100" />
-              </span>
-            </Link>
+          {rows.slice(0, VISIBLE_ROWS).map((row) => (
+            <RouteRow key={row.key} row={row} label={t("fixedPrice", { price: `€${row.price}` })} />
           ))}
         </div>
+        {rows.length > VISIBLE_ROWS && (
+          // Native <details>: no client JS, and the hidden rows stay in the
+          // HTML so search engines still see every destination and price.
+          <details className="group/more border-t border-white/10">
+            <summary className="flex cursor-pointer list-none items-center justify-center gap-2 px-5 py-4 font-mono text-xs font-semibold uppercase tracking-wider text-brand transition duration-150 hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+              <span className="group-open/more:hidden">{t("showAll", { count: rows.length })}</span>
+              <span className="hidden group-open/more:inline">{t("showLess")}</span>
+              <ChevronDownIcon className="h-4 w-4 transition duration-200 group-open/more:rotate-180" />
+            </summary>
+            <div className="divide-y divide-white/10 border-t border-white/10">
+              {rows.slice(VISIBLE_ROWS).map((row) => (
+                <RouteRow key={row.key} row={row} label={t("fixedPrice", { price: `€${row.price}` })} />
+              ))}
+            </div>
+          </details>
+        )}
       </div>
     </section>
+  );
+}
+
+type Row = { key: string; city: string; durationMin: number; href: string };
+
+function RouteRow({ row, label }: { row: Row; label: string }) {
+  return (
+    <Link
+      href={row.href}
+      className="group grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-4 transition duration-150 hover:bg-white/5 sm:px-7"
+    >
+      <span className="font-semibold text-white">{row.city}</span>
+      <span className="text-right font-mono text-sm text-ink-foreground-muted">{row.durationMin} min</span>
+      <span className="flex items-center justify-end gap-2 text-right font-mono text-sm font-semibold text-brand">
+        {label}
+        <ArrowRightIcon className="h-3.5 w-3.5 opacity-0 transition duration-150 group-hover:opacity-100" />
+      </span>
+    </Link>
   );
 }

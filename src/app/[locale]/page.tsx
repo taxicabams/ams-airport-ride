@@ -13,6 +13,12 @@ import { FinalCta } from "@/components/home/FinalCta";
 import { buildAlternates } from "@/lib/seo";
 import type { AppLocale } from "@/i18n/routing";
 
+// The homepage is prerendered, so <Reviews /> only read the database at
+// build time — a review approved in Supabase stayed invisible until the
+// next deploy. Regenerating at most hourly keeps the page static (fast)
+// while new approved reviews appear on their own.
+export const revalidate = 3600;
+
 // Title/description themselves come from the layout's generateMetadata
 // (the Metadata namespace) — this only adds what the layout can't: a
 // per-locale canonical URL and hreflang alternates for "/".
@@ -71,11 +77,11 @@ export default async function HomePage({
       <RouteList />
       <TrustBar />
       <ComparisonSection locale={locale as "nl" | "en"} />
+      <Reviews />
       <HowItWorksSimple />
       <VehiclesSimple />
       <TwoColumnBanner />
       <FaqAccordion />
-      <Reviews />
       <FinalCta />
     </>
   );

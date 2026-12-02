@@ -203,11 +203,14 @@
     "colDeparture": "Departure",
     "colDuration": "Travel time",
     "colPrice": "Fixed price",
-    "fixedPrice": "{price}"
+    "fixedPrice": "{price}",
+    "showAll": "Show all {count} destinations",
+    "showLess": "Show less"
   },
   "Reviews": {
     "eyebrow": "Reviews",
-    "title": "What customers say"
+    "title": "What customers say",
+    "count": "{count, plural, one {# review} other {# reviews}}"
   },
   "ReviewForm": {
     "title": "How was your ride?",

@@ -54,6 +54,11 @@ export async function Reviews() {
 
   const averageRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
 
+  // Grid width follows the real number of reviews — a single review in a
+  // 3-column grid sat alone in the left third and looked unfinished.
+  const shown = reviews.slice(0, 3);
+  const gridCols = shown.length === 1 ? "max-w-2xl" : shown.length === 2 ? "max-w-3xl sm:grid-cols-2" : "sm:grid-cols-3";
+
   return (
     <section id="reviews" className="scroll-mt-24 mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <div className="text-center">
@@ -62,31 +67,55 @@ export async function Reviews() {
           {t("title")}
         </h2>
         <p className="mt-3 flex items-center justify-center gap-2 font-mono text-sm text-muted">
-          <span className="flex items-center gap-0.5 text-brand">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <StarIcon key={i} className={`h-4 w-4 ${i < Math.round(averageRating) ? "" : "opacity-25"}`} />
-            ))}
-          </span>
-          {averageRating.toFixed(1)} · {reviews.length} reviews
+          <Stars rating={Math.round(averageRating)} className="h-4 w-4" />
+          {averageRating.toFixed(1)} · {t("count", { count: reviews.length })}
         </p>
       </div>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {reviews.slice(0, 3).map((review) => (
-          <div key={review.id} className="rounded-[18px] border border-border bg-surface p-5">
-            <span className="flex items-center gap-0.5 text-brand">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <StarIcon key={i} className={`h-3.5 w-3.5 ${i < review.rating ? "" : "opacity-25"}`} />
-              ))}
+      <div className={`mx-auto mt-8 grid gap-4 ${gridCols}`}>
+        {shown.map((review) => (
+          <figure
+            key={review.id}
+            className={`relative flex flex-col rounded-[18px] border border-border bg-surface ${shown.length === 1 ? "p-8 text-center sm:p-10" : "p-6"}`}
+          >
+            <span
+              aria-hidden
+              className={`font-heading font-extrabold leading-none text-brand/30 ${shown.length === 1 ? "text-6xl" : "text-5xl"}`}
+            >
+              &ldquo;
             </span>
             {/* Always real text here — the query above only ever
                 returns reviews with a non-empty comment, see this
                 file's own note on why. */}
-            <p className="mt-2 text-sm text-muted">{review.comment}</p>
-            <p className="mt-3 text-sm font-semibold text-foreground">{review.customerName}</p>
-          </div>
+            <blockquote
+              className={`-mt-4 flex-1 text-foreground ${shown.length === 1 ? "text-lg leading-relaxed sm:text-xl" : "text-[15px] leading-relaxed"}`}
+            >
+              {review.comment}
+            </blockquote>
+            <figcaption
+              className={`mt-5 flex items-center gap-3 ${shown.length === 1 ? "justify-center" : ""}`}
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-heading text-sm font-bold text-brand">
+                {review.customerName.charAt(0).toUpperCase()}
+              </span>
+              <span className="text-left">
+                <span className="block text-sm font-semibold text-foreground">{review.customerName}</span>
+                <Stars rating={review.rating} className="h-3.5 w-3.5" />
+              </span>
+            </figcaption>
+          </figure>
         ))}
       </div>
     </section>
+  );
+}
+
+function Stars({ rating, className }: { rating: number; className: string }) {
+  return (
+    <span className="flex items-center gap-0.5 text-brand" aria-label={`${rating}/5`}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <StarIcon key={i} className={`${className} ${i < rating ? "" : "opacity-25"}`} />
+      ))}
+    </span>
   );
 }

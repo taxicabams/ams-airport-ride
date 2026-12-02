@@ -106,6 +106,12 @@ export const ArrowRightIcon = ({ className = "shrink-0" }: { className?: string 
   </svg>
 );
 
+export const ChevronDownIcon = ({ className = "shrink-0" }: { className?: string }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+    <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 /** Mobile nav toggle icons — Header.tsx swaps between the two. */
 export const MenuIcon = ({ className = "shrink-0" }: { className?: string }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>

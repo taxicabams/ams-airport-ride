@@ -203,11 +203,14 @@
     "colDeparture": "Vertrek",
     "colDuration": "Reistijd",
     "colPrice": "Vaste prijs",
-    "fixedPrice": "{price}"
+    "fixedPrice": "{price}",
+    "showAll": "Bekijk alle {count} bestemmingen",
+    "showLess": "Toon minder"
   },
   "Reviews": {
     "eyebrow": "Reviews",
-    "title": "Wat klanten zeggen"
+    "title": "Wat klanten zeggen",
+    "count": "{count, plural, one {# review} other {# reviews}}"
   },
   "ReviewForm": {
     "title": "Hoe was uw rit?",
