@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { StarIcon } from "@/components/ui/icons";
 import { prisma } from "@/lib/db";
 
+const SHOW_COUNT_FROM = 5;
+
 /**
  * Real reviews from AMS Airport Ride's own database — replaces the
  * Google-reviews section entirely, per direct feedback ("google review
@@ -66,10 +68,16 @@ export async function Reviews() {
         <h2 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
           {t("title")}
         </h2>
-        <p className="mt-3 flex items-center justify-center gap-2 font-mono text-sm text-muted">
-          <Stars rating={Math.round(averageRating)} className="h-4 w-4" />
-          {averageRating.toFixed(1)} · {t("count", { count: reviews.length })}
-        </p>
+        {/* Owner feedback: "5.0 · 1 review" draws attention to how few
+            reviews there are yet. The quotes speak for themselves; the
+            average/count line only appears once there's a real number
+            behind it. */}
+        {reviews.length >= SHOW_COUNT_FROM && (
+          <p className="mt-3 flex items-center justify-center gap-2 font-mono text-sm text-muted">
+            <Stars rating={Math.round(averageRating)} className="h-4 w-4" />
+            {averageRating.toFixed(1)} · {t("count", { count: reviews.length })}
+          </p>
+        )}
       </div>
 
       <div className={`mx-auto mt-8 grid gap-4 ${gridCols}`}>
