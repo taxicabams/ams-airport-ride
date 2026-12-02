@@ -62,6 +62,28 @@ export function checkRateLimit(
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
+/**
+ * Per-IP limit plus a global (all visitors combined) ceiling for the
+ * same route. Found during a security audit: on the live Hostinger
+ * setup, the first `x-forwarded-for` value is whatever the client sends,
+ * so a script could put a fresh fake IP in every request and get a fresh
+ * per-IP bucket each time. Which header the CDN actually trusts isn't
+ * verifiable from here, so instead of guessing at the proxy topology,
+ * the global bucket caps total volume no matter how the IP is spoofed —
+ * set well above this site's real traffic, but low enough to bound the
+ * Google API bill and the number of emails a flood could send.
+ */
+export function checkRateLimits(
+  route: string,
+  request: Request,
+  perIp: { limit: number; windowMs: number },
+  global: { limit: number; windowMs: number }
+): { allowed: boolean; retryAfterSeconds: number } {
+  const ip = checkRateLimit(`${route}:${getClientIp(request)}`, perIp);
+  if (!ip.allowed) return ip;
+  return checkRateLimit(`${route}:__global__`, global);
+}
+
 /** Test-only: clears all buckets so tests don't leak state into each other. */
 export function _resetRateLimitStateForTests() {
   buckets.clear();

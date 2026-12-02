@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
 import { computeQuoteWithRoute } from "@/lib/computeQuote";
 import { quoteInputSchema } from "@/lib/validation";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimits } from "@/lib/rateLimit";
 
 // Fired on every step-2→3 transition (twice for a return trip), plus a
 // manual retry — generous enough for real use, tight enough to blunt a
 // script hammering the endpoint (each call can trigger a billed Google
 // Routes request).
 const RATE_LIMIT = { limit: 30, windowMs: 60_000 };
+// All visitors combined — see checkRateLimits for why this exists.
+const GLOBAL_RATE_LIMIT = { limit: 120, windowMs: 60_000 };
 
 export async function POST(request: Request) {
-  const { allowed, retryAfterSeconds } = checkRateLimit(`quote:${getClientIp(request)}`, RATE_LIMIT);
+  const { allowed, retryAfterSeconds } = checkRateLimits("quote", request, RATE_LIMIT, GLOBAL_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

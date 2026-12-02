@@ -6,15 +6,17 @@ import { sendBookingEmails, isEmailConfigured } from "@/lib/email";
 import { sendBookingPushNotification } from "@/lib/pushNotification";
 import { bookingReference } from "@/lib/bookingReference";
 import { routing } from "@/i18n/routing";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimits } from "@/lib/rateLimit";
 
 // Tighter than the read-only endpoints — this writes a row and triggers
 // real emails, so a handful of genuine attempts (including a retry after
 // a transient failure) fits comfortably while a scripted flood doesn't.
 const RATE_LIMIT = { limit: 5, windowMs: 10 * 60_000 };
+// All visitors combined — see checkRateLimits for why this exists.
+const GLOBAL_RATE_LIMIT = { limit: 20, windowMs: 60 * 60_000 };
 
 export async function POST(request: Request) {
-  const { allowed, retryAfterSeconds } = checkRateLimit(`bookings:${getClientIp(request)}`, RATE_LIMIT);
+  const { allowed, retryAfterSeconds } = checkRateLimits("bookings", request, RATE_LIMIT, GLOBAL_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

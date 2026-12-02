@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimits } from "@/lib/rateLimit";
 import { sendReviewPushNotification } from "@/lib/pushNotification";
 import { reviewInputSchema, resolveReviewerName } from "@/lib/validation";
 
@@ -20,9 +20,11 @@ import { reviewInputSchema, resolveReviewerName } from "@/lib/validation";
  * same way /api/bookings is.
  */
 const RATE_LIMIT = { limit: 5, windowMs: 10 * 60_000 };
+// All visitors combined — see checkRateLimits for why this exists.
+const GLOBAL_RATE_LIMIT = { limit: 20, windowMs: 60 * 60_000 };
 
 export async function POST(request: Request) {
-  const { allowed, retryAfterSeconds } = checkRateLimit(`reviews:${getClientIp(request)}`, RATE_LIMIT);
+  const { allowed, retryAfterSeconds } = checkRateLimits("reviews", request, RATE_LIMIT, GLOBAL_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

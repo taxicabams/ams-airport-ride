@@ -1,6 +1,18 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendReviewRequestEmail } from "@/lib/email";
+
+/**
+ * Constant-time comparison — a plain `!==` returns slightly sooner the
+ * earlier the first wrong character is, which in principle lets someone
+ * guess the secret one character at a time by measuring response times.
+ */
+function secretsMatch(provided: string, secret: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 /**
  * Triggered periodically by an EXTERNAL scheduler (Hostinger's own Cron
@@ -20,7 +32,7 @@ import { sendReviewRequestEmail } from "@/lib/email";
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const provided = new URL(request.url).searchParams.get("secret");
-  if (!secret || provided !== secret) {
+  if (!secret || !provided || !secretsMatch(provided, secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

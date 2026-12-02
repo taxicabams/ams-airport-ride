@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
 import { placesProvider, PlacesNotConfiguredError } from "@/lib/places";
 import { placesAutocompleteInputSchema } from "@/lib/validation";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimits } from "@/lib/rateLimit";
 
 // Keystroke-debounced on the client (~300ms), so normal typing is well
 // under this — this only stops a script bypassing the debounce and
 // hammering an endpoint that bills per request against our Google Cloud
 // project.
 const RATE_LIMIT = { limit: 40, windowMs: 60_000 };
+// All visitors combined — see checkRateLimits for why this exists.
+const GLOBAL_RATE_LIMIT = { limit: 200, windowMs: 60_000 };
 
 export async function POST(request: Request) {
-  const { allowed, retryAfterSeconds } = checkRateLimit(
-    `places-autocomplete:${getClientIp(request)}`,
-    RATE_LIMIT
-  );
+  const { allowed, retryAfterSeconds } = checkRateLimits("places-autocomplete", request, RATE_LIMIT, GLOBAL_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

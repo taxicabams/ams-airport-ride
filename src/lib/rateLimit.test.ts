@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { checkRateLimit, getClientIp, _resetRateLimitStateForTests } from "./rateLimit";
+import { checkRateLimit, checkRateLimits, getClientIp, _resetRateLimitStateForTests } from "./rateLimit";
 
 describe("checkRateLimit", () => {
   beforeEach(() => {
@@ -62,5 +62,30 @@ describe("getClientIp", () => {
   it("falls back to a constant when neither header is present", () => {
     const request = new Request("http://localhost/api/test");
     expect(getClientIp(request)).toBe("unknown");
+  });
+});
+
+describe("checkRateLimits", () => {
+  beforeEach(() => {
+    _resetRateLimitStateForTests();
+  });
+
+  const requestFrom = (ip: string) => new Request("https://example.test/api", { headers: { "x-forwarded-for": ip } });
+
+  it("still caps total volume when every request spoofs a fresh IP", () => {
+    const perIp = { limit: 5, windowMs: 60_000 };
+    const global = { limit: 3, windowMs: 60_000 };
+    const results = ["1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4"].map(
+      (ip) => checkRateLimits("route", requestFrom(ip), perIp, global).allowed
+    );
+    expect(results).toEqual([true, true, true, false]);
+  });
+
+  it("applies the per-IP limit before the global one", () => {
+    const perIp = { limit: 1, windowMs: 60_000 };
+    const global = { limit: 10, windowMs: 60_000 };
+    expect(checkRateLimits("route", requestFrom("1.1.1.1"), perIp, global).allowed).toBe(true);
+    expect(checkRateLimits("route", requestFrom("1.1.1.1"), perIp, global).allowed).toBe(false);
+    expect(checkRateLimits("route", requestFrom("2.2.2.2"), perIp, global).allowed).toBe(true);
   });
 });
